@@ -30,6 +30,7 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
         set(value) {
             if (field == value) return
             field = value
+            invalidateSelf()
             choreographer.removeFrameCallback(this)
             lastFrame = SystemClock.uptimeMillis()
             if (value > 0) choreographer.postFrameCallback(this)
@@ -67,6 +68,7 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
         c.drawRoundRect(0f, 0f, w, h, 24 * density, 24 * density, paint)
         paint.shader = null
 
+        if (period == 0L) return
         c.save()
         c.clipPath(clip)
         circle(c, x, y, step, 55)

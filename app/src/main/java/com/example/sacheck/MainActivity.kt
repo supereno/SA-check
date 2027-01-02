@@ -195,7 +195,12 @@ class MainActivity : Activity() {
         }
         val type = tm!!.dataNetworkType
         netType = type
+        val cm = getSystemService(ConnectivityManager::class.java)
+        val wifi = cm.getNetworkCapabilities(cm.activeNetwork)
+            ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        val off = !tm!!.isDataEnabled || (!wifi && tm!!.dataState != TelephonyManager.DATA_CONNECTED)
         val s = when {
+            off -> 4
             type == TelephonyManager.NETWORK_TYPE_NR -> 0
             type == TelephonyManager.NETWORK_TYPE_LTE ->
                 if (overrideType >= TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA) 1 else 2
@@ -238,9 +243,6 @@ class MainActivity : Activity() {
         desc.text = arrayOf("5G 단독 모드", "LTE 기반 5G (추정)", "LTE 연결", "3G 연결", "LTE·5G 연결 없음")[s]
         duration.text = "현재 상태  ${time(now - since)}"
 
-        val cm = getSystemService(ConnectivityManager::class.java)
-        val wifi = cm.getNetworkCapabilities(cm.activeNetwork)
-            ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
         wifiLabel.text = if (wifi) "Wi-Fi 사용 중" else "Wi-Fi 미사용"
         info.text = if (s == 4) "지금은 LTE·5G 데이터 망이 확인되지 않아요."
         else "안드로이드가 데이터 망을 ${arrayOf("5G NR", "LTE", "LTE", "3G")[s]}로 보고했어요." + when (s) {
