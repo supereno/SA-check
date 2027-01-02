@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.READ_PHONE_STATE"/>
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-  <application android:label="SA 체크" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <application android:icon="@mipmap/ic_launcher" android:label="SA 체크" android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <activity android:name="com.example.sacheck.MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

@@ -8,7 +8,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 
-/** 상단 카드 배경: 퍼지며 사라지는 동심원 + 회전하는 점. period가 0이면 완전히 정지 */
 class HeroBackground(private val density: Float) : Drawable(), Choreographer.FrameCallback {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val clip = Path()
@@ -16,7 +15,6 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
     private var phase = 0f
     private var lastFrame = 0L
 
-    /** 프레임 간격(ms) */
     var frame = 33L
     private val choreographer = Choreographer.getInstance()
 
@@ -28,7 +26,6 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
             }
         }
 
-    /** 호가 한 바퀴 도는 시간(ms) */
     var period = 0L
         set(value) {
             if (field == value) return
@@ -38,7 +35,6 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
             if (value > 0) choreographer.postFrameCallback(this)
         }
 
-    // 화면 주사율에 맞춰 호출되고, frame 간격이 지났을 때만 다시 그린다
     override fun doFrame(frameTimeNanos: Long) {
         if (period == 0L) return
         choreographer.postFrameCallback(this)
@@ -76,7 +72,6 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
         circle(c, x, y, step, 55)
         circle(c, x, y, step * 0.38f, 255)
 
-        // 중심에서 생겨나 바깥으로 퍼지며 사라지는 원
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = density
         val shift = phase * 4 % 1f
@@ -85,7 +80,6 @@ class HeroBackground(private val density: Float) : Drawable(), Choreographer.Fra
             circle(c, x, y, step * p, (80 * (10 - p) / 9 * minOf(1f, p - 1)).toInt())
         }
 
-        // 서로 반대로 도는 작은 점
         paint.style = Paint.Style.FILL
         for (n in 0..1) {
             val r = step * (3 + n * 2)

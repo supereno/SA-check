@@ -28,7 +28,6 @@ private const val TEAL = 0xFF087A66.toInt()
 private const val WHITE = -1
 private val NAMES = arrayOf("SA", "NSA 추정", "LTE")
 private val COLORS = intArrayOf(0xFF0B9A7F.toInt(), 0xFF7B73E8.toInt(), 0xFFF0A83C.toInt())
-private val THREE_G = intArrayOf(3, 5, 6, 8, 9, 10, 12, 14, 15, 17)
 
 class MainActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
@@ -44,8 +43,8 @@ class MainActivity : Activity() {
     private lateinit var totalView: TextView
     private lateinit var radar: HeroBackground
     private lateinit var bar: StackBar
-    private val times = mutableListOf<TextView>()
-    private val percents = mutableListOf<TextView>()
+    private val times = ArrayList<TextView>()
+    private val percents = ArrayList<TextView>()
 
     private var tm: TelephonyManager? = null
     private var watcher: Watcher? = null
@@ -81,11 +80,11 @@ class MainActivity : Activity() {
         }
 
         val head = row(root)
-        text(head, "SA 체크", 26f, INK, true).grow().leftIcon(icon(TEAL, 30) {
+        text(head, "SA 체크", 26f, INK, true).grow().leftIcon(icon(TEAL, 30, Path().apply {
             addCircle(5f, 12f, 1f, Path.Direction.CW)
             addArc(-1f, 6f, 11f, 18f, -50f, 100f)
             addArc(-5f, 2f, 15f, 22f, -50f, 100f)
-        }, 6)
+        }), 6)
         live = text(head, "● 대기 중", 13f, GRAY, true)
 
         val hero = card(root)
@@ -99,12 +98,12 @@ class MainActivity : Activity() {
         }
         desc = text(hero, "전화 권한을 허용하면 확인할 수 있어요", 20f, WHITE, true).apply { setPadding(0, 0, 0, 0) }
         duration = text(hero, "현재 상태  —", 16f, SOFT).apply { setPadding(0, dp(18), 0, 0) }
-        duration.leftIcon(icon(SOFT, 18) {
+        duration.leftIcon(icon(SOFT, 18, Path().apply {
             addCircle(12f, 12f, 10f, Path.Direction.CW)
             moveTo(12f, 6.5f)
             lineTo(12f, 12f)
             lineTo(16f, 14.5f)
-        }, 10)
+        }), 10)
 
         val button = row(root).apply {
             gravity = Gravity.CENTER
@@ -113,14 +112,14 @@ class MainActivity : Activity() {
             background = ripple(round(WHITE, 24))
             setOnClickListener { startActivity(Intent(Settings.ACTION_DATA_ROAMING_SETTINGS)) }
         }
-        text(button, "데이터 설정", 17f, TEAL, true).leftIcon(icon(TEAL, 22) {
+        text(button, "데이터 설정", 17f, TEAL, true).leftIcon(icon(TEAL, 22, Path().apply {
             moveTo(3f, 7f); lineTo(11f, 7f)
             addCircle(14f, 7f, 3f, Path.Direction.CW)
             moveTo(17f, 7f); lineTo(21f, 7f)
             moveTo(3f, 17f); lineTo(7f, 17f)
             addCircle(10f, 17f, 3f, Path.Direction.CW)
             moveTo(13f, 17f); lineTo(21f, 17f)
-        }, 10)
+        }), 10)
 
         val conn = card(root)
         val connHead = row(conn)
@@ -175,7 +174,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(loop)
-        radar.period = 0 // 화면에서 벗어나면 애니메이션 정지
+        radar.period = 0
         disconnect()
     }
 
@@ -196,12 +195,11 @@ class MainActivity : Activity() {
         }
         val type = tm!!.dataNetworkType
         netType = type
-        // NR = SA, LTE + 5G 표시 = NSA
         val s = when {
             type == TelephonyManager.NETWORK_TYPE_NR -> 0
             type == TelephonyManager.NETWORK_TYPE_LTE ->
                 if (overrideType >= TelephonyDisplayInfo.OVERRIDE_NETWORK_TYPE_NR_NSA) 1 else 2
-            type in THREE_G -> 3
+            type == 3 || type in 5..6 || type in 8..10 || type == 12 || type in 14..15 || type == 17 -> 3
             else -> 4
         }
 
@@ -229,9 +227,8 @@ class MainActivity : Activity() {
         }
         big.setTextColor(accent)
         radar.accent = accent
-        // 절전 모드에서도 돌리되 프레임을 낮춰 배터리를 아낀다
         val saving = getSystemService(PowerManager::class.java).isPowerSaveMode
-        radar.frame = if (saving) 33L else 16L // 절전 30fps, 평소 60fps
+        radar.frame = if (saving) 33L else 16L
         radar.period = when (s) {
             0, 1 -> 5000L
             2 -> 10000L
@@ -256,7 +253,7 @@ class MainActivity : Activity() {
         live.setTextColor(TEAL)
 
         val v = LongArray(3) { prefs.getLong("$day$it", 0) }
-        val sum = v.sum()
+        val sum = v[0] + v[1] + v[2]
         for (i in 0..2) {
             times[i].text = time(v[i])
             percents[i].text = percent(v[i], sum)
@@ -279,22 +276,17 @@ class MainActivity : Activity() {
         text(box, "보고 번호 안내", 20f, INK, true)
         text(box, "지금 값은 초록색 굵은 글씨예요.", 13f, GRAY)
         text(box, "망 번호 · 데이터 망 종류", 15f, INK, true)
-        listOf(
-            "20 : 5G NR (SA)" to intArrayOf(20),
-            "13 : LTE" to intArrayOf(13),
-            "3, 8, 9, 10, 15 : 3G (WCDMA·HSPA)" to intArrayOf(3, 8, 9, 10, 15),
-            "5, 6, 12, 14 : 3G (CDMA 계열)" to intArrayOf(5, 6, 12, 14),
-            "17 : 3G (TD-SCDMA)" to intArrayOf(17),
-            "1, 2, 4, 7, 11, 16 : 2G" to intArrayOf(1, 2, 4, 7, 11, 16),
-            "18 : Wi-Fi 통화망 (IWLAN)" to intArrayOf(18),
-            "0 : 알 수 없음" to intArrayOf(0),
-        ).forEach { (label, codes) -> line(label, netType in codes) }
+        val nets = arrayOf("20 : 5G NR (SA)", "13 : LTE", "3, 8, 9, 10, 15 : 3G (WCDMA·HSPA)", "5, 6, 12, 14 : 3G (CDMA 계열)", "17 : 3G (TD-SCDMA)", "1, 2, 4, 7, 11, 16 : 2G", "18 : Wi-Fi 통화망 (IWLAN)", "0 : 알 수 없음")
+        val codes = arrayOf(intArrayOf(20), intArrayOf(13), intArrayOf(3, 8, 9, 10, 15), intArrayOf(5, 6, 12, 14), intArrayOf(17), intArrayOf(1, 2, 4, 7, 11, 16), intArrayOf(18), intArrayOf(0))
+        for (i in 0 until nets.size) {
+            var on = false
+            for (code in codes[i]) if (code == netType) on = true
+            line(nets[i], on)
+        }
 
         text(box, "표시 번호 · 상태바용 추가 표시", 15f, INK, true)
-        listOf(
-            "0 : 추가 표시 없음", "1 : LTE CA (주파수 묶음)", "2 : LTE Advanced Pro",
-            "3 : 5G NSA (LTE 기반 5G)", "4 : 5G NSA 초고주파 (구버전용)", "5 : 5G 고급 (5G+)",
-        ).forEachIndexed { i, label -> line(label, i == overrideType) }
+        val marks = arrayOf("0 : 추가 표시 없음", "1 : LTE CA (주파수 묶음)", "2 : LTE Advanced Pro", "3 : 5G NSA (LTE 기반 5G)", "4 : 5G NSA 초고주파 (구버전용)", "5 : 5G 고급 (5G+)")
+        for (i in 0 until marks.size) line(marks[i], i == overrideType)
 
         text(box, "닫기", 16f, TEAL, true).apply {
             gravity = Gravity.CENTER
@@ -356,8 +348,8 @@ class MainActivity : Activity() {
 
     private fun ripple(content: Drawable) = RippleDrawable(ColorStateList.valueOf(0x22087A66), content, null)
 
-    private fun icon(color: Int, size: Int, build: Path.() -> Unit) =
-        ShapeDrawable(PathShape(Path().apply(build), 24f, 24f)).apply {
+    private fun icon(color: Int, size: Int, path: Path) =
+        ShapeDrawable(PathShape(path, 24f, 24f)).apply {
             paint.isAntiAlias = true
             paint.style = Paint.Style.STROKE
             paint.strokeCap = Paint.Cap.ROUND
